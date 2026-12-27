@@ -1,4 +1,4 @@
-const CACHE_NAME = 'caloria-tracker-v2';
+const CACHE_NAME = 'caloria-tracker-v3';
 const APP_BASE = new URL('./', self.location.href).pathname;
 
 self.addEventListener('install', (event) => {
