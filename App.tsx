@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  ActivityIndicator,
   Modal,
   Platform,
   Pressable,
@@ -73,6 +74,7 @@ export default function App() {
   const [profile, setProfile] = useState<Profile>(() => loadProfile() ?? DEFAULT_PROFILE);
   const [profileDraft, setProfileDraft] = useState<Profile>(() => loadProfile() ?? DEFAULT_PROFILE);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [photoAnalyzing, setPhotoAnalyzing] = useState(false);
   const [name, setName] = useState('');
   const [grams, setGrams] = useState('100');
   const [calories, setCalories] = useState('');
@@ -172,6 +174,7 @@ export default function App() {
       return;
     }
 
+    setPhotoAnalyzing(true);
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -209,6 +212,8 @@ export default function App() {
         'Fotófelismerési hiba',
         error instanceof Error ? error.message : 'Nem sikerült feldolgozni a fotót.',
       );
+    } finally {
+      setPhotoAnalyzing(false);
     }
   };
 
@@ -317,7 +322,13 @@ export default function App() {
         <View style={styles.addPage}>
           <Text style={styles.title}>Étkezés hozzáadása</Text>
           <Text style={styles.addSubtitle}>Válassz a legegyszerűbb módszerből.</Text>
-          <ActionCard icon="📷" title="Fotó készítése" text="AI-becslés, amit ellenőrizhetsz" onPress={analyzePhoto} />
+          <ActionCard
+            icon="📷"
+            title="Fotó készítése"
+            text={photoAnalyzing ? 'A fotó elemzése folyamatban…' : 'AI-becslés, amit ellenőrizhetsz'}
+            onPress={analyzePhoto}
+            loading={photoAnalyzing}
+          />
           <ActionCard icon="▥" title="Vonalkód" text="Nyisd meg a termék címkéjét" onPress={openScanner} />
           <ActionCard icon="✎" title="Kézi hozzáadás" text="Adatok 100 g vagy tálalás alapján" onPress={() => setManualVisible(true)} />
         </View>
@@ -518,15 +529,21 @@ function TabButton({ label, icon, active, onPress }: { label: string; icon: stri
   );
 }
 
-function ActionCard({ icon, title, text, onPress }: { icon: string; title: string; text: string; onPress: () => void }) {
+function ActionCard({ icon, title, text, onPress, loading = false }: {
+  icon: string;
+  title: string;
+  text: string;
+  onPress: () => void;
+  loading?: boolean;
+}) {
   return (
-    <Pressable style={styles.actionCard} onPress={onPress}>
+    <Pressable style={styles.actionCard} onPress={onPress} disabled={loading}>
       <View style={styles.actionIcon}><Text style={styles.actionIconText}>{icon}</Text></View>
       <View style={styles.actionText}>
         <Text style={styles.actionTitle}>{title}</Text>
         <Text style={styles.actionDescription}>{text}</Text>
       </View>
-      <Text style={styles.chevron}>›</Text>
+      {loading ? <ActivityIndicator color="#6255D9" /> : <Text style={styles.chevron}>›</Text>}
     </Pressable>
   );
 }
