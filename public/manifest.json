@@ -1,0 +1,18 @@
+{
+  "name": "Kalóriaszámláló",
+  "short_name": "Kalóriák",
+  "description": "Kalória-, étel- és fogyási célkövető alkalmazás",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F8FC",
+  "theme_color": "#6255D9",
+  "icons": [
+    {
+      "src": "./icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}
