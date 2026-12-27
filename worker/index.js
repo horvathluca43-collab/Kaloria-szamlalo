@@ -37,6 +37,22 @@ function validEstimate(estimate) {
   );
 }
 
+function aiErrorMessage(status) {
+  if (status === 400) {
+    return 'A Google AI elutasította a kérést (400). Lehet, hogy nem támogatja a fotó formátumát; próbálj új képet készíteni.';
+  }
+  if (status === 401 || status === 403) {
+    return 'A Google AI hozzáférési kulcsa hibás, vagy nincs jogosultsága a szolgáltatáshoz.';
+  }
+  if (status === 404) {
+    return 'A beállított Google AI modell nem érhető el.';
+  }
+  if (status === 429) {
+    return 'A Google AI használati kerete vagy kérési korlátja elfogyott. Próbáld később.';
+  }
+  return `A Google AI szolgáltatás hibát adott (HTTP ${status}). Próbáld később.`;
+}
+
 export default {
   async fetch(request, env) {
     const requestOrigin = request.headers.get('Origin');
@@ -136,7 +152,8 @@ export default {
     }
 
     if (!aiResponse.ok) {
-      return jsonResponse({ error: 'Az AI-szolgáltatás nem tudta feldolgozni a fotót.' }, 502, allowedOrigin);
+      console.error('Gemini API request failed', { status: aiResponse.status });
+      return jsonResponse({ error: aiErrorMessage(aiResponse.status) }, 502, allowedOrigin);
     }
 
     let estimate;
