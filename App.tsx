@@ -75,6 +75,7 @@ export default function App() {
   const [profileDraft, setProfileDraft] = useState<Profile>(() => loadProfile() ?? DEFAULT_PROFILE);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [photoAnalyzing, setPhotoAnalyzing] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [grams, setGrams] = useState('100');
   const [calories, setCalories] = useState('');
@@ -155,9 +156,10 @@ export default function App() {
   };
 
   const analyzePhoto = async () => {
+    setPhotoError(null);
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Engedély szükséges', 'Kapcsold be a kamera hozzáférést.');
+      setPhotoError('A kamera használatához engedélyezned kell a hozzáférést.');
       return;
     }
 
@@ -170,7 +172,7 @@ export default function App() {
 
     const endpoint = process.env.EXPO_PUBLIC_AI_ENDPOINT;
     if (!endpoint) {
-      Alert.alert('A fotófelismerés nincs beállítva', 'A kép felismeréséhez előbb csatlakoztatni kell az AI-szolgáltatást.');
+      setPhotoError('A fotófelismerés nincs beállítva. Kérlek, jelezd ezt az alkalmazás készítőjének.');
       return;
     }
 
@@ -196,7 +198,7 @@ export default function App() {
           (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0,
         )
       ) {
-        Alert.alert('Nem sikerült felismerni', 'Kérlek, próbálj egy élesebb, közelebbi fotót készíteni, vagy add meg kézzel az ételt.');
+        setPhotoError('Nem sikerült felismerni az ételt. Próbálj élesebb, közelebbi fotót készíteni, vagy add meg kézzel az ételt.');
         return;
       }
 
@@ -208,8 +210,7 @@ export default function App() {
       setFat(String(product.fat));
       setManualVisible(true);
     } catch (error) {
-      Alert.alert(
-        'Fotófelismerési hiba',
+      setPhotoError(
         error instanceof Error ? error.message : 'Nem sikerült feldolgozni a fotót.',
       );
     } finally {
@@ -390,6 +391,38 @@ export default function App() {
             </Pressable>
             <Pressable style={styles.cancelButton} onPress={() => setManualVisible(false)}>
               <Text style={styles.cancelButtonText}>Mégse</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={photoError !== null}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setPhotoError(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Nem sikerült elemezni a fotót</Text>
+            <Text style={styles.addSubtitle}>{photoError}</Text>
+            <Pressable
+              style={styles.primaryButton}
+              onPress={() => {
+                setPhotoError(null);
+                setName('');
+                setGrams('100');
+                setCalories('');
+                setProtein('');
+                setCarbs('');
+                setFat('');
+                setManualVisible(true);
+              }}
+            >
+              <Text style={styles.primaryButtonText}>Kézi bevitel</Text>
+            </Pressable>
+            <Pressable style={styles.cancelButton} onPress={() => setPhotoError(null)}>
+              <Text style={styles.cancelButtonText}>Bezárás</Text>
             </Pressable>
           </View>
         </View>
