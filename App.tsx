@@ -167,32 +167,48 @@ export default function App() {
     if (result.canceled || !result.assets[0]) return;
 
     const endpoint = process.env.EXPO_PUBLIC_AI_ENDPOINT;
-    if (endpoint) {
-      try {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ imageBase64: result.assets[0].base64 }),
-        });
-        const product = await response.json();
-        setName(product.name || 'Felismeretlen étel');
-        setGrams(String(product.grams || 100));
-        setCalories(String(product.calories || 0));
-        setProtein(String(product.protein || 0));
-        setCarbs(String(product.carbs || 0));
-        setFat(String(product.fat || 0));
-        setManualVisible(true);
-      } catch {
-        Alert.alert('AI hiba', 'Nem sikerült feldolgozni a fotót.');
+    if (!endpoint) {
+      Alert.alert('A fotófelismerés nincs beállítva', 'A kép felismeréséhez előbb csatlakoztatni kell az AI-szolgáltatást.');
+      return;
+    }
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: result.assets[0].base64,
+          mimeType: result.assets[0].mimeType || 'image/jpeg',
+        }),
+      });
+      const product = await response.json();
+      if (!response.ok) {
+        throw new Error(product.error || 'Nem sikerült felismerni az ételt.');
       }
-    } else {
-      setName('Csirkés zöldségtál');
-      setGrams('300');
-      setCalories('420');
-      setProtein('38');
-      setCarbs('42');
-      setFat('12');
+
+      if (
+        product.isFood !== true ||
+        typeof product.name !== 'string' ||
+        ![product.grams, product.calories, product.protein, product.carbs, product.fat].every(
+          (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0,
+        )
+      ) {
+        Alert.alert('Nem sikerült felismerni', 'Kérlek, próbálj egy élesebb, közelebbi fotót készíteni, vagy add meg kézzel az ételt.');
+        return;
+      }
+
+      setName(product.name);
+      setGrams(String(product.grams));
+      setCalories(String(product.calories));
+      setProtein(String(product.protein));
+      setCarbs(String(product.carbs));
+      setFat(String(product.fat));
       setManualVisible(true);
+    } catch (error) {
+      Alert.alert(
+        'Fotófelismerési hiba',
+        error instanceof Error ? error.message : 'Nem sikerült feldolgozni a fotót.',
+      );
     }
   };
 
@@ -301,7 +317,7 @@ export default function App() {
         <View style={styles.addPage}>
           <Text style={styles.title}>Étkezés hozzáadása</Text>
           <Text style={styles.addSubtitle}>Válassz a legegyszerűbb módszerből.</Text>
-          <ActionCard icon="📷" title="Fotó készítése" text="AI felismeri az ételt" onPress={analyzePhoto} />
+          <ActionCard icon="📷" title="Fotó készítése" text="AI-becslés, amit ellenőrizhetsz" onPress={analyzePhoto} />
           <ActionCard icon="▥" title="Vonalkód" text="Nyisd meg a termék címkéjét" onPress={openScanner} />
           <ActionCard icon="✎" title="Kézi hozzáadás" text="Adatok 100 g vagy tálalás alapján" onPress={() => setManualVisible(true)} />
         </View>
@@ -347,6 +363,7 @@ export default function App() {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Étel adatai</Text>
+            <Text style={styles.addSubtitle}>A fotó alapján becsült értékeket ellenőrizd a csomagoláson.</Text>
             <TextInput style={styles.input} placeholder="Étel neve" value={name} onChangeText={setName} />
             <View style={styles.inputRow}>
               <NumberInput label="Gramm" value={grams} onChange={setGrams} />
